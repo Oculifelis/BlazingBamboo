@@ -31,7 +31,7 @@ public class BlazingBambooFeature implements Feature {
         RandomSource randomOffset = random;
         int xzConfig = config.xzSpread() + 1;
         int yConfig = config.ySpread() + 1;
-        int $$1 = 0;
+        int plantedStems = 0;
         BlockPos pos = origin;
         RandomSource randomHeight = random;
         BlockPos.MutableBlockPos mutablePos = pos.mutable();
@@ -40,27 +40,29 @@ public class BlazingBambooFeature implements Feature {
                     randomOffset.nextInt(xzConfig) - randomOffset.nextInt(xzConfig),
                     randomOffset.nextInt(yConfig) - randomOffset.nextInt(yConfig),
                     randomOffset.nextInt(xzConfig) - randomOffset.nextInt(xzConfig));
-            if (level.isEmptyBlock(mutablePos)) {
-                if (BBBlocks.BLAZING_BAMBOO.defaultBlockState().canSurvive(level, mutablePos)
-                        && level.getBlockState(mutablePos.below()).is(BBTags.Blocks.PATCH_SOIL)) {
-                    int height = randomHeight.nextInt(8) + 5;
+            if (!level.isEmptyBlock(mutablePos)
+                    || !BAMBOO_TRUNK.canSurvive(level, mutablePos)
+                    || !level.getBlockState(mutablePos.below()).is(BBTags.Blocks.PATCH_SOIL)) {
+                continue;
+            }
 
-                    for (int j = 0; j < height && level.isEmptyBlock(mutablePos); ++j) {
-                        level.setBlock(mutablePos, BAMBOO_TRUNK, 2);
-                        mutablePos.move(Direction.UP, 1);
-                    }
-
-                    if (mutablePos.getY() - pos.getY() >= 3) {
-                        level.setBlock(mutablePos, BAMBOO_FINAL_LARGE, 2);
-                        level.setBlock(mutablePos.move(Direction.DOWN, 1), BAMBOO_TOP_LARGE, 2);
-                        level.setBlock(mutablePos.move(Direction.DOWN, 1), BAMBOO_TOP_SMALL, 2);
-                    }
-                }
-
-                ++$$1;
+            int height = randomHeight.nextInt(8) + 5;
+            int placed = 0;
+            while (placed < height && level.isEmptyBlock(mutablePos)
+                    && level.setBlock(mutablePos, BAMBOO_TRUNK, 2)) {
+                placed++;
+                mutablePos.move(Direction.UP);
+            }
+            if (placed >= 3) {
+                level.setBlock(mutablePos.move(Direction.DOWN), BAMBOO_FINAL_LARGE, 2);
+                level.setBlock(mutablePos.move(Direction.DOWN), BAMBOO_TOP_LARGE, 2);
+                level.setBlock(mutablePos.move(Direction.DOWN), BAMBOO_TOP_SMALL, 2);
+            }
+            if (placed > 0) {
+                plantedStems++;
             }
         }
 
-        return $$1 > 0;
+        return plantedStems > 0;
     }
 }
