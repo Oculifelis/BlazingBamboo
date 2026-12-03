@@ -23,6 +23,8 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BambooStalkBlock;
+import net.minecraft.world.level.block.state.properties.BambooLeaves;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.phys.BlockHitResult;
@@ -51,6 +53,7 @@ public final class BambooRuleChecks {
         BlockPos pos = new BlockPos(8, 190, 8);
         check(patchGrows(level, pos, Blocks.CRIMSON_NYLIUM) == !override, "crimson nylium placement");
         check(patchGrows(level, pos, Blocks.WARPED_NYLIUM) == override, "warped nylium placement");
+        checkOffsetCrown(level, pos, override ? Blocks.WARPED_NYLIUM : Blocks.CRIMSON_NYLIUM);
 
         for (Block plant : new Block[]{BBBlocks.BLAZING_BAMBOO_SAPLING, BBBlocks.BLAZING_BAMBOO}) {
             check(growsOn(level, pos, plant, Blocks.PACKED_ICE) == override, "packed ice below " + plant);
@@ -90,8 +93,35 @@ public final class BambooRuleChecks {
         level.setBlock(pos.below(), soil.defaultBlockState(), 2);
         var patch = new ConfiguredFeature<>(new BlazingBambooFeature(BambooPatchConfiguration.CODEC),
                 new BambooPatchConfiguration(1, 0, 0));
-        patch.place(level, level.getChunkSource().getGenerator(), RandomSource.create(0), pos);
-        return level.getBlockState(pos).is(BBBlocks.BLAZING_BAMBOO);
+        boolean placed = patch.place(level, level.getChunkSource().getGenerator(), RandomSource.create(0), pos);
+        check(placed == level.getBlockState(pos).is(BBBlocks.BLAZING_BAMBOO), "Success requires a planted stem");
+        return placed;
+    }
+
+    private static void checkOffsetCrown(ServerLevel level, BlockPos origin, Block soil) {
+        // Replay the feature's offset draws and choose a negative offset so a patch-relative height fails.
+        long seed = 0;
+        int offset;
+        do {
+            RandomSource offsets = RandomSource.create(seed++);
+            offsets.nextInt(1);
+            offsets.nextInt(1);
+            offset = offsets.nextInt(5) - offsets.nextInt(5);
+        } while (offset >= 0);
+        BlockPos base = origin.above(offset);
+        clear(level, base);
+        level.setBlock(base.below(), soil.defaultBlockState(), 2);
+        level.setBlock(base.above(3), Blocks.STONE.defaultBlockState(), 2);
+        var patch = new ConfiguredFeature<>(new BlazingBambooFeature(BambooPatchConfiguration.CODEC),
+                new BambooPatchConfiguration(1, 0, 4));
+        check(patch.place(level, level.getChunkSource().getGenerator(), RandomSource.create(seed - 1), origin),
+                "Planted an offset stem");
+        check(level.getBlockState(base.above(3)).is(Blocks.STONE), "Solid ceiling survived");
+        check(level.getBlockState(base).getValue(BambooStalkBlock.LEAVES) == BambooLeaves.SMALL,
+                "Bottom crown leaf uses actual stem height");
+        check(level.getBlockState(base.above()).getValue(BambooStalkBlock.LEAVES) == BambooLeaves.LARGE,
+                "Middle crown leaf");
+        check(level.getBlockState(base.above(2)).getValue(BambooStalkBlock.STAGE) == 1, "Crown ends below ceiling");
     }
 
     private static boolean growsOn(ServerLevel level, BlockPos pos, Block plant, Block substrate) {
