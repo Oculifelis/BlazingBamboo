@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "blazingbamboo",
   "version": "${version}",
-  "name": "Blazing Bamboo (Unofficial)",
+  "name": "Blazing Bamboo",
   "description": "Unofficial port of Blazing Bamboo by PaddedShaman.",
   "authors": [
     "PaddedShaman",
