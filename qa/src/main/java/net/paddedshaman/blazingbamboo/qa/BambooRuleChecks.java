@@ -38,6 +38,9 @@ public final class BambooRuleChecks {
     private BambooRuleChecks() {}
 
     public static void run(MinecraftServer server, boolean override) throws IOException {
+        checkStonecutterYields(server);
+        checkSignData();
+
         ServerLevel level = server.getLevel(Level.NETHER);
         check(level != null, "Nether available");
         check(PortChecks.fuel(level, Blocks.FURNACE, new ItemStack(BBItems.BLAZING_BAMBOO_ITEM)) == (override ? 325 : 800), "stalk fuel");
@@ -68,6 +71,23 @@ public final class BambooRuleChecks {
         check(stripped.is(override ? Blocks.STRIPPED_BIRCH_LOG : BBBlocks.STRIPPED_BLAZING_BAMBOO_BUNDLE)
                 && stripped.getValue(RotatedPillarBlock.AXIS) == Direction.Axis.X, "stripped result and axis");
         Files.writeString(Path.of("bamboo-rules.passed"), override ? "override" : "defaults");
+    }
+
+    private static void checkStonecutterYields(MinecraftServer server) {
+        int[] yields = new int[5];
+        for (var holder : server.getRecipeManager().getRecipes()) {
+            if (holder.id().identifier().getNamespace().equals(BlazingBamboo.MOD_ID)
+                    && holder.value() instanceof net.minecraft.world.item.crafting.StonecutterRecipe recipe) {
+                yields[recipe.assemble(new net.minecraft.world.item.crafting.SingleRecipeInput(ItemStack.EMPTY)).getCount()]++;
+            }
+        }
+        check(yields[1] == 13 && yields[2] == 14 && yields[4] == 4,
+                "stonecutter yields " + java.util.Arrays.toString(yields));
+    }
+
+    private static void checkSignData() {
+        check(net.paddedshaman.blazingbamboo.block.entity.BBBlockEntities.MOD_SIGN.onlyOpCanSetNbt(), "sign data needs an operator");
+        check(net.paddedshaman.blazingbamboo.block.entity.BBBlockEntities.MOD_HANGING_SIGN.onlyOpCanSetNbt(), "hanging sign data needs an operator");
     }
 
     private static boolean hasPatch(ServerLevel level, ResourceKey<Biome> biome) {
