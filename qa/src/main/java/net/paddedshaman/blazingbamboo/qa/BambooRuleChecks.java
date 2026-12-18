@@ -45,6 +45,9 @@ public final class BambooRuleChecks {
         check(LegacyFuel.duration(new ItemStack(BBBlocks.BLAZING_BAMBOO_SLAB), RecipeType.SMELTING) == 0, "slab fuel");
         check(LegacyFuel.duration(new ItemStack(Items.FLINT), RecipeType.SMELTING) == (override ? 77 : 0), "new fuel");
 
+        checkStonecutterYields(server);
+        checkSignData();
+
         ServerLevel level = server.getLevel(Level.NETHER);
         check(level != null, "Nether available");
         check(hasPatch(level, Biomes.CRIMSON_FOREST) == !override, "crimson forest selection");
@@ -74,6 +77,23 @@ public final class BambooRuleChecks {
         check(stripped.is(override ? Blocks.STRIPPED_BIRCH_LOG : BBBlocks.STRIPPED_BLAZING_BAMBOO_BUNDLE)
                 && stripped.getValue(RotatedPillarBlock.AXIS) == Direction.Axis.X, "stripped result and axis");
         Files.writeString(Path.of("bamboo-rules.passed"), override ? "override" : "defaults");
+    }
+
+    private static void checkStonecutterYields(MinecraftServer server) {
+        int[] yields = new int[5];
+        for (var holder : server.getRecipeManager().getRecipes()) {
+            if (holder.id().getNamespace().equals(BlazingBamboo.MOD_ID)
+                    && holder.value() instanceof net.minecraft.world.item.crafting.StonecutterRecipe recipe) {
+                yields[recipe.getResultItem(server.registryAccess()).getCount()]++;
+            }
+        }
+        check(yields[1] == 13 && yields[2] == 14 && yields[4] == 4,
+                "stonecutter yields " + java.util.Arrays.toString(yields));
+    }
+
+    private static void checkSignData() {
+        check(new net.paddedshaman.blazingbamboo.block.entity.BBSignBlockEntity(BlockPos.ZERO, BBBlocks.BLAZING_BAMBOO_SIGN.defaultBlockState()).onlyOpCanSetNbt(), "sign data needs an operator");
+        check(new net.paddedshaman.blazingbamboo.block.entity.BBHangingSignBlockEntity(BlockPos.ZERO, BBBlocks.BLAZING_BAMBOO_HANGING_SIGN.defaultBlockState()).onlyOpCanSetNbt(), "hanging sign data needs an operator");
     }
 
     private static boolean hasPatch(ServerLevel level, ResourceKey<Biome> biome) {
