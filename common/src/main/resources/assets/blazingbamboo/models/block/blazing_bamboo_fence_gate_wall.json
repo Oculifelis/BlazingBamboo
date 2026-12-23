@@ -1,4 +1,5 @@
 {
+  "render_type": "minecraft:cutout",
   "parent": "minecraft:block/template_custom_fence_gate_wall",
   "textures": {
     "particle": "blazingbamboo:block/blazing_bamboo_planks",
